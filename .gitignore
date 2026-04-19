@@ -1,0 +1,45 @@
+# Git Ignore Rules
+# ================
+#
+# This file lists local or generated artefacts that Git should not track.
+
+# Local Stuff
+# -----------
+**/.cache/
+**/.local/
+.config/jupyter/migrated
+
+# Python
+# ------
+**/*$py.class
+**/*.py[cod]
+**/__pycache__/
+.venv/
+
+# OS
+# --
+$RECYCLE.BIN/
+.AppleDouble
+.DS_Store
+.LSOverride
+.Spotlight-V100/
+.Trash-*/
+.Trashes/
+._*
+.directory
+.fuse_hidden*
+.nfs*
+Desktop.ini
+Thumbs.db
+ehthumbs.db
+
+# AI
+# --
+.agent/
+.agents/
+.claude/
+.gemini/
+.pi/
+AGENTS.md
+CLAUDE.md
+GEMINI.md

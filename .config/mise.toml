@@ -1,0 +1,87 @@
+# Mise Configuration
+# ==================
+#
+# This file pins developer tools and defines repository automation tasks.
+
+[tools]
+taplo = "latest"
+uv = "0.10.3"
+yamlfmt = "latest"
+yamllint = "latest"
+
+[tasks.init]
+description = "Install tools and sync Python dependencies."
+depends = ["python:sync"]
+
+[tasks."python:sync"]
+description = "Sync Python development dependencies."
+run = "uv sync --group dev"
+
+[tasks.format]
+description = "Run all formatters."
+depends = ["format:yaml", "format:toml", "format:python", "format:notebook"]
+
+[tasks."format:yaml"]
+description = "Format YAML files."
+run = "yamlfmt -conf .config/yamlfmt.yml -dstar -exclude 'notebooks/qbronze/**' ."
+
+[tasks."format:toml"]
+description = "Format TOML files."
+run = "taplo format --config .config/taplo.toml"
+
+[tasks."format:python"]
+description = "Format Python files."
+run = "uv run ruff format ."
+
+[tasks.lint]
+description = "Run all linters."
+depends = ["lint:yaml", "lint:toml", "lint:python", "lint:notebook"]
+
+[tasks."lint:yaml"]
+description = "Lint YAML files."
+run = "git ls-files '*.yaml' '*.yml' ':!:notebooks/qbronze/**' | xargs yamllint --config-file .config/yamllint.yml"
+
+[tasks."lint:toml"]
+description = "Lint TOML files."
+run = "taplo lint --config .config/taplo.toml --default-schema-catalogs && taplo format --check --config .config/taplo.toml"
+
+[tasks."lint:python"]
+description = "Lint Python files."
+run = "mise x uv -- uv run ruff check . && mise x uv -- uv run ruff format --check . && mise x uv -- uv run ty check"
+
+[tasks."lint:notebook"]
+description = "Fail when notebooks are invalid or contain stored outputs."
+run = "find notebooks -type f -name '*.ipynb' ! -path '*/.ipynb_checkpoints/*' -exec mise x uv -- uv run python -c \"import nbformat, sys; notebook_path = sys.argv[1]; notebook = nbformat.read(notebook_path, as_version=nbformat.NO_CONVERT); nbformat.validate(notebook)\" {} \\; && find notebooks -path notebooks/qbronze -prune -o -type f -name '*.ipynb' ! -path '*/.ipynb_checkpoints/*' -exec mise x uv -- uv run nbstripout --verify {} +"
+
+[tasks."test:python"]
+description = "Run Python tests."
+run = "mise x uv -- uv run python -m pytest"
+
+[tasks."format:notebook"]
+description = "Format notebooks, strip ipyflow metadata, and clear stored outputs and execution counts."
+run = """
+find notebooks -path notebooks/qbronze -prune -o -type f -name '*.ipynb' ! -path '*/.ipynb_checkpoints/*' \
+  -exec mise x uv -- uv run python -c "
+import json, sys
+for path in sys.argv[1:]:
+    with open(path) as f:
+        nb = json.load(f)
+    if 'ipyflow' in nb.get('metadata', {}):
+        del nb['metadata']['ipyflow']
+        with open(path, 'w') as f:
+            json.dump(nb, f, indent=1, ensure_ascii=False)
+            f.write('\\\\n')
+" {} + \
+&& find notebooks -path notebooks/qbronze -prune -o -type f -name '*.ipynb' ! -path '*/.ipynb_checkpoints/*' \
+  -exec mise x uv -- uv run ruff format {} + \
+&& find notebooks -path notebooks/qbronze -prune -o -type f -name '*.ipynb' ! -path '*/.ipynb_checkpoints/*' \
+  -exec mise x uv -- uv run nbstripout {} +
+"""
+
+[tasks.test]
+description = "Run runtime tests."
+depends = ["test:python"]
+
+[tasks.check]
+description = "Run broad QA checks."
+depends = ["lint", "test:python"]

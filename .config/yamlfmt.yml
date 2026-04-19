@@ -1,0 +1,10 @@
+# YAML Formatter Configuration
+# ============================
+#
+# This file defines formatting behaviour for YAML documents.
+gitignore_excludes: true
+line_ending: lf
+formatter:
+  type: basic
+  indent: 2
+  eof_newline: true

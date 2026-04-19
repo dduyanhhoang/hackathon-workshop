@@ -1,0 +1,8 @@
+# YAML Linter Configuration
+# =========================
+#
+# This file defines linting rules for YAML documents.
+extends: default
+ignore-from-file: .gitignore
+rules:
+  document-start: disable

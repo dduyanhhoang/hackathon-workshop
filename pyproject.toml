@@ -1,0 +1,111 @@
+# Python Project Configuration
+# ============================
+#
+# This file defines the Python runtime contract and project dependencies.
+
+[project]
+name = "hackathon-workshop"
+version = "0.1.0"
+requires-python = ">=3.14.3"
+dependencies = [
+  "dwave-ocean-sdk~=9.3",
+  "ipyflow~=0.0.217",
+  "ipywidgets~=8.1",
+  "matplotlib~=3.10",
+  "networkx~=3.6",
+  "notebook~=7.5",
+  "numpy~=2.4",
+  "qiskit-aer~=0.17.2",
+  "qiskit[visualization]~=2.3",
+]
+
+[dependency-groups]
+dev = ["nbstripout~=0.9.0", "pytest~=9.0", "ruff~=0.15.1", "ty~=0.0.17"]
+
+[tool.pytest]
+# Keep pytest cache artefacts under the repository cache directory.
+cache_dir = ".cache/pytest"
+
+[tool.ruff]
+# Use the PEP 8 standard indentation width.
+indent-width = 4
+line-length = 80
+# Keep Ruff cache artefacts under the repository cache directory.
+cache-dir = ".cache/ruff"
+# Enforce exclusions even when explicit paths are passed on the CLI.
+force-exclude = true
+extend-exclude = [".config/ty/stubs/**", "notebooks/qbronze/**"]
+# Pin supported Ruff versions to avoid editor and CI drift.
+required-version = ">=0.15.1,<0.16"
+
+[tool.ruff.format]
+# Reformat Python examples embedded in docstrings.
+docstring-code-format = true
+# Use spaces for broad tooling compatibility (PEP 8).
+indent-style = "space"
+# Normalise to LF for cross-platform consistency.
+line-ending = "lf"
+
+[tool.ruff.lint]
+select = [
+  # Pycodestyle error families for syntax and structure.
+  "E4",
+  "E7",
+  "E9",
+  # Pyflakes rules for undefined names and related defects.
+  "F",
+  # Ruff-native safety and correctness checks.
+  "RUF",
+  # Pydocstyle rules.
+  "D",
+  # Require multi-line docstring summaries on the second line.
+  "D213",
+  # Require imperative mood in docstring summaries.
+  "D401",
+  # Enforce import sorting.
+  "I",
+  # Catch likely bug patterns.
+  "B",
+  # Apply modern Python syntax upgrades.
+  "UP",
+  # Enforce complete function signature annotations.
+  "ANN",
+]
+ignore = [
+  "D212",   # Conflicts with D213 summary placement.
+  "D417",   # Parameter-level docstrings are not required everywhere.
+  "RUF001", # Allow ambiguous Unicode symbols when intentionally used.
+  "RUF002", # Allow ambiguous Unicode symbols in docstrings.
+  "RUF003", # Allow ambiguous Unicode symbols in comments.
+]
+
+[tool.ruff.lint.pydocstyle]
+# Use Google-style docstring conventions.
+convention = "google"
+
+[tool.ruff.lint.flake8-annotations]
+# Keep implicit `None` returns unannotated.
+suppress-none-returning = true
+
+[tool.ruff.lint.per-file-ignores]
+# Notebook code is pedagogical; strict annotations, docstrings, and
+# compact match-case arms (E701) add noise.
+"*.ipynb" = ["ANN", "D", "E701"]
+# Pytest fixtures and monkeypatch stubs intentionally prioritise readability.
+"init/_test.py" = ["ANN"]
+
+[tool.ty.src]
+exclude = [".config/ty/stubs/**", "notebooks/qbronze/**"]
+# Respect repository ignore files while discovering files to type-check.
+respect-ignore-files = true
+
+[tool.ty.environment]
+# Resolve local vendored third-party stubs for stricter analysis.
+extra-paths = [".config/ty/stubs", "notebooks/qcobalt"]
+
+# Notebook starter cells use typed Ellipsis placeholders for students to fill in.
+[[tool.ty.overrides]]
+include = ["**/*.ipynb"]
+
+[tool.ty.overrides.rules]
+invalid-assignment = "ignore"

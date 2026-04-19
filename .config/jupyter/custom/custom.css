@@ -1,0 +1,243 @@
+/*
+ * Stylesheet
+ * ==========
+ *
+ * This file defines repository-scoped Notebook typography, syntax colours,
+ * rendered Markdown code styling, and minimal UI chrome overrides.
+ */
+
+/* Font Faces */
+@font-face {
+	font-family: "Indus Serif";
+	src: url("/files/notebooks/assets/fonts/indus-serif/normal.woff2")
+		format("woff2");
+	font-style: normal;
+	font-weight: normal;
+	size-adjust: 105%;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: "Indus Serif";
+	src: url("/files/notebooks/assets/fonts/indus-serif/italic.woff2")
+		format("woff2");
+	font-style: italic;
+	font-weight: normal;
+	size-adjust: 105%;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: "Indus Serif";
+	src: url("/files/notebooks/assets/fonts/indus-serif/bold.woff2")
+		format("woff2");
+	font-style: normal;
+	font-weight: bold;
+	size-adjust: 105%;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: "Indus Serif";
+	src: url("/files/notebooks/assets/fonts/indus-serif/bold-italic.woff2")
+		format("woff2");
+	font-style: italic;
+	font-weight: bold;
+	size-adjust: 105%;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: "Indus Sans";
+	src: url("/files/notebooks/assets/fonts/indus-sans/normal.woff2")
+		format("woff2");
+	font-style: normal;
+	font-weight: 100 900;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: "Indus Mono";
+	src: url("/files/notebooks/assets/fonts/indus-mono/normal.woff2")
+		format("woff2");
+	font-style: normal;
+	font-weight: normal;
+	size-adjust: 90%;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: "Indus Mono";
+	src: url("/files/notebooks/assets/fonts/indus-mono/bold.woff2")
+		format("woff2");
+	font-style: normal;
+	font-weight: bold;
+	size-adjust: 90%;
+	font-display: swap;
+}
+
+/* Design Tokens */
+:root {
+	-webkit-font-smoothing: antialiased;
+	font-kerning: normal;
+	font-optical-sizing: auto;
+	font-variant-ligatures: common-ligatures;
+	text-wrap: pretty;
+	hyphens: auto;
+	--font-design-serif:
+		"Indus Serif", "Iowan Old Style", "Palatino Linotype", "URW Palladio L",
+		P052, serif;
+	--font-design-mono:
+		"Indus Mono", ui-monospace, "Cascadia Code", "Source Code Pro", Menlo,
+		Consolas, "DejaVu Sans Mono", monospace;
+	--font-design-sans:
+		"Indus Sans", Seravek, "Gill Sans Nova", Ubuntu, Calibri, "DejaVu Sans",
+		source-sans-pro, sans-serif;
+}
+
+/* Theme Variables */
+body.jp-ThemedContainer {
+	--jp-content-font-family: var(--font-design-serif);
+	--jp-content-font-size1: 17px;
+	--jp-code-font-family-default: var(--font-design-mono);
+	--jp-code-font-size: 17px;
+	--jp-code-font-family: var(--jp-code-font-family-default);
+}
+
+/* Notebook Layout */
+body[data-notebook="notebooks"] .jp-Notebook:not(.jp-mod-sideBySide)
+	.jp-Notebook-cell {
+	/* More comfortable reading width. */
+	max-width: 100ch;
+	width: 100%;
+	margin-left: auto;
+	margin-right: auto;
+}
+
+/* Abbreviations */
+.jp-RenderedHTMLCommon abbr[title] {
+	text-decoration: none;
+}
+
+/* Typography Overrides */
+.jp-RenderedHTMLCommon :is(h1, h2, h3, h4, h5, h6),
+.jp-RenderedHTMLCommon summary.solution {
+	font-family: var(--font-design-sans);
+	text-wrap: balance;
+}
+
+.jp-RenderedHTMLCommon summary.solution {
+	color: var(--jp-content-font-color2);
+}
+
+/* Markdown Images */
+body[data-notebook="notebooks"] .jp-MarkdownCell .jp-RenderedMarkdown img {
+	display: block;
+	margin-left: auto;
+	margin-right: auto;
+	max-width: 50%;
+	height: auto;
+}
+
+/* Attribution */
+body[data-notebook="notebooks"] .jp-MarkdownCell
+	.jp-RenderedMarkdown
+	.attribution {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	column-gap: 1rem;
+	width: 100%;
+}
+
+body[data-notebook="notebooks"]
+	.jp-MarkdownCell
+	.jp-RenderedMarkdown
+	.attribution
+	img {
+	display: block;
+	width: 200px;
+	max-width: none;
+	margin: 0;
+	height: auto;
+}
+
+body[data-notebook="notebooks"]
+	.jp-MarkdownCell
+	.jp-RenderedMarkdown
+	.attribution
+	> small {
+	margin: 0;
+	text-align: right;
+	font-family: var(--font-design-sans);
+}
+
+/* Contents Header */
+body[data-notebook="notebooks"] .jp-MarkdownCell
+	.jp-RenderedMarkdown
+	header.qworld {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	column-gap: 1rem;
+	width: 100%;
+}
+
+body[data-notebook="notebooks"]
+	.jp-MarkdownCell
+	.jp-RenderedMarkdown
+	header.qworld
+	.qworld__logo
+	img {
+	display: block;
+	width: 200px;
+	max-width: none;
+	margin: 0;
+	height: auto;
+}
+
+body[data-notebook="notebooks"]
+	.jp-MarkdownCell
+	.jp-RenderedMarkdown
+	header.qworld
+	.qworld__social
+	ul {
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	column-gap: 0.5rem;
+	list-style: none;
+	padding: 0;
+	margin: 0;
+}
+
+body[data-notebook="notebooks"]
+	.jp-MarkdownCell
+	.jp-RenderedMarkdown
+	header.qworld
+	.qworld__social
+	img {
+	display: block;
+	width: 28px;
+	height: 28px;
+	max-width: none;
+	margin: 0;
+}
+
+/* Logo */
+#jp-MainLogo,
+#jp-NotebookLogo {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: calc(var(--jp-private-sidebar-tab-width) + var(--jp-border-width));
+	min-width: calc(var(--jp-private-sidebar-tab-width) + var(--jp-border-width));
+	background-image: url("/files/notebooks/assets/qworld-mark.png");
+	background-position: center;
+	background-repeat: no-repeat;
+	background-size: 20px 20px;
+}
+#jp-MainLogo *,
+#jp-NotebookLogo * {
+	display: none;
+}

@@ -1,0 +1,12 @@
+{
+	"@jupyterlab/notebook-extension:tracker": {
+		"codeCellConfig": {
+			"indentUnit": "Tab",
+			"tabSize": 2
+		}
+	},
+	"@jupyterlab/toc-extension:registry": {
+		"numberHeaders": false,
+		"numberingH1": false
+	}
+}
