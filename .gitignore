@@ -16,6 +16,12 @@
 **/__pycache__/
 .venv/
 
+# Jupyter
+# -------
+**/.ipynb_checkpoints/
+**/*-checkpoint.ipynb
+**/*-checkpoint.pdf
+
 # OS
 # --
 $RECYCLE.BIN/
