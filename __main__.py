@@ -14,8 +14,9 @@ import signal
 import socket
 import subprocess
 import sys
-import threading
 import time
+import urllib.error
+import urllib.request
 import webbrowser
 from dataclasses import dataclass
 from pathlib import Path
@@ -33,14 +34,20 @@ INSTALL_TIMEOUT_SECONDS = 600
 IPYFLOW_KERNEL_TIMEOUT_SECONDS = 120
 """ipyflow kernel installation timeout in seconds."""
 
-COMPATIBILITY_TIMEOUT_SECONDS = 120
-"""Compatibility check timeout in seconds."""
-
 NOTEBOOK_TRUST_TIMEOUT_SECONDS = 60
 """Notebook trust timeout in seconds."""
 
-PACKAGE_INDEX_TIMEOUT_SECONDS = 3
-"""Package-index network probe timeout in seconds."""
+NOTEBOOK_STARTUP_TIMEOUT_SECONDS = 30
+"""Notebook server readiness timeout in seconds."""
+
+NOTEBOOK_STATUS_REQUEST_TIMEOUT_SECONDS = 1
+"""Per-request timeout for Notebook status checks."""
+
+NOTEBOOK_PORT_CHECK_TIMEOUT_SECONDS = 1
+"""Per-request timeout for Notebook port availability checks."""
+
+NOTEBOOK_READY_POLL_INTERVAL_SECONDS = 0.25
+"""Delay between Notebook status checks."""
 
 MINIMUM_FREE_DISK_BYTES = 512 * 1024 * 1024
 """Minimum free disk space required before initalisation."""
@@ -50,6 +57,9 @@ NOTEBOOK_HOST = "127.0.0.1"
 
 NOTEBOOK_PORT = 8888
 """Default local port for the Notebook server."""
+
+NOTEBOOK_PORT_RETRIES = 0
+"""Number of alternate Notebook ports allowed after the configured port."""
 
 NOTEBOOK_CHECKPOINTS_PATH = Path(".cache/jupyter/checkpoints")
 """Relative directory used for Jupyter file checkpoints."""
@@ -72,7 +82,7 @@ JUPYTERLAB_SETTINGS_DIRECTORY_PATH = Path(".cache/jupyter/lab/user-settings")
 JUPYTERLAB_WORKSPACES_DIRECTORY_PATH = Path(".cache/jupyter/lab/workspaces")
 """Relative directory used for deterministic JupyterLab workspace state."""
 
-TOTAL_STAGES = 6
+TOTAL_STAGES = 5
 """Total number of staged status banners in initalisation."""
 
 
@@ -140,10 +150,6 @@ def message_for_init_error(error: init.InitalisationError) -> str:
             return "Failed to install the ipyflow kernel specification."
         case init.IpyflowKernelInstallationTimedOut():
             return "Installing the ipyflow kernel specification timed out."
-        case init.CompatibilityCheckFailed():
-            return "Compatibility check failed for the current Python runtime."
-        case init.CompatibilityCheckTimedOut():
-            return "Compatibility check timed out before completion."
         case _:
             return f"Unexpected initalisation failure: {type(error).__name__}"
 
@@ -270,6 +276,8 @@ def run_preflight_checks(runtime_paths: RuntimePaths):
     Raises:
         RuntimeError: Any preflight requirement is not satisfied.
     """
+    ensure_supported_python_version()
+
     context = runtime_paths.context
     required_files = (
         context.requirements_file,
@@ -317,25 +325,6 @@ def run_preflight_checks(runtime_paths: RuntimePaths):
         )
 
 
-def check_package_index_reachability():
-    """
-    Perform a quick reachability check against the package index.
-
-    Raises:
-        RuntimeError: The package index cannot be reached.
-    """
-    try:
-        with socket.create_connection(
-            ("pypi.org", 443), timeout=PACKAGE_INDEX_TIMEOUT_SECONDS
-        ):
-            return
-    except OSError as error:
-        raise RuntimeError(
-            "Cannot reach the package index at pypi.org:443. "
-            "Check your network connection, then rerun `python .`."
-        ) from error
-
-
 def current_python_version() -> str:
     """
     Return the current interpreter version string.
@@ -372,6 +361,23 @@ def python_version_supported(version: str) -> bool:
     """
     return python_version_tuple(version) >= python_version_tuple(
         TARGET_PYTHON_VERSION
+    )
+
+
+def ensure_supported_python_version():
+    """
+    Fail early when the launch interpreter is below the workshop runtime floor.
+
+    Raises:
+        RuntimeError: The launch interpreter is older than the expected runtime.
+    """
+    detected_python_version = current_python_version()
+    if python_version_supported(detected_python_version):
+        return
+    raise RuntimeError(
+        f"Python {detected_python_version} detected. "
+        f"Minimum supported version is {TARGET_PYTHON_VERSION}. "
+        "Run `python .` with Python 3.14.3 or newer."
     )
 
 
@@ -418,24 +424,106 @@ def emit_url_guidance(notebook_url: str):
     )
 
 
-def try_open_browser_after_delay(notebook_url: str, delay_seconds: float):
+def notebook_status_url() -> str:
     """
-    Attempt to open a browser after a short startup delay.
+    Construct the local Notebook status URL used for readiness checks.
+
+    Returns:
+        Local Notebook status endpoint URL.
+    """
+    return f"http://{NOTEBOOK_HOST}:{NOTEBOOK_PORT}/api/status"
+
+
+def notebook_server_is_ready(status_url: str) -> bool:
+    """
+    Check whether Notebook is serving its status endpoint.
 
     Args:
-        notebook_url: Local Notebook URL to open.
-        delay_seconds: Delay before attempting browser open.
+        status_url: Local Notebook status endpoint URL.
+
+    Returns:
+        Whether the Notebook status endpoint returned HTTP 200.
     """
-    # Delay prevents a race where Notebook is not yet listening.
-    time.sleep(delay_seconds)
     try:
-        open_succeeded = webbrowser.open(notebook_url, new=2)
-    except webbrowser.Error:
-        open_succeeded = False
-    if open_succeeded:
+        with urllib.request.urlopen(
+            status_url, timeout=NOTEBOOK_STATUS_REQUEST_TIMEOUT_SECONDS
+        ) as response:
+            return response.status == 200
+    except (OSError, TimeoutError, urllib.error.URLError):
+        return False
+
+
+def notebook_port_is_available() -> bool:
+    """
+    Check whether the configured Notebook port is free before launch.
+
+    Returns:
+        Whether no local process is accepting connections on the port.
+    """
+    try:
+        with socket.create_connection(
+            (NOTEBOOK_HOST, NOTEBOOK_PORT),
+            timeout=NOTEBOOK_PORT_CHECK_TIMEOUT_SECONDS,
+        ):
+            return False
+    except OSError:
+        return True
+
+
+def ensure_notebook_port_available():
+    """
+    Fail if another server is already using the configured Notebook port.
+
+    Raises:
+        RuntimeError: The configured Notebook port is already in use.
+    """
+    if notebook_port_is_available():
         return
-    cli.emit_warning("Browser auto-open failed.")
-    emit_url_guidance(notebook_url)
+    raise RuntimeError(
+        f"Notebook port {NOTEBOOK_HOST}:{NOTEBOOK_PORT} is already in use. "
+        "Stop the existing process, then run `python .` again."
+    )
+
+
+def wait_for_notebook_server(
+    process: subprocess.Popen, status_url: str, timeout_seconds: float
+) -> bool:
+    """
+    Wait until Notebook responds or the subprocess exits.
+
+    Args:
+        process: Notebook subprocess to monitor while polling.
+        status_url: Local Notebook status endpoint URL.
+        timeout_seconds: Maximum time to wait for a response.
+
+    Returns:
+        Whether Notebook became ready before timeout or process exit.
+    """
+    deadline = time.monotonic() + timeout_seconds
+    while time.monotonic() < deadline:
+        if process.poll() is not None:
+            return False
+        if notebook_server_is_ready(status_url):
+            return True
+        time.sleep(NOTEBOOK_READY_POLL_INTERVAL_SECONDS)
+    return False
+
+
+def stop_notebook_process(process: subprocess.Popen):
+    """
+    Stop Notebook after failed handoff or readiness timeout.
+
+    Args:
+        process: Notebook subprocess to terminate.
+    """
+    if process.poll() is not None:
+        return
+    process.terminate()
+    try:
+        process.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        process.kill()
+        process.wait()
 
 
 def launch_notebook_server(runtime_paths: RuntimePaths):
@@ -458,21 +546,12 @@ def launch_notebook_server(runtime_paths: RuntimePaths):
         "-m",
         "notebook",
         f"--config={runtime_paths.jupyter_notebook_config_file}",
+        f"--ServerApp.ip={NOTEBOOK_HOST}",
+        f"--ServerApp.port={NOTEBOOK_PORT}",
+        f"--ServerApp.port_retries={NOTEBOOK_PORT_RETRIES}",
     ]
 
-    browser_thread: threading.Thread | None = None
-    if is_headless_environment():
-        cli.emit_warning(
-            "GUI environment not detected. Browser auto-open is skipped."
-        )
-        emit_url_guidance(notebook_url)
-    else:
-        browser_thread = threading.Thread(
-            target=try_open_browser_after_delay,
-            args=(notebook_url, 2.0),
-            daemon=True,
-        )
-        browser_thread.start()
+    ensure_notebook_port_available()
 
     try:
         process = subprocess.Popen(
@@ -485,15 +564,35 @@ def launch_notebook_server(runtime_paths: RuntimePaths):
         ) from error
 
     try:
+        status_url = notebook_status_url()
+        if not wait_for_notebook_server(
+            process, status_url, NOTEBOOK_STARTUP_TIMEOUT_SECONDS
+        ):
+            stop_notebook_process(process)
+            raise RuntimeError(
+                "Notebook 7 did not respond at "
+                f"{status_url} within {NOTEBOOK_STARTUP_TIMEOUT_SECONDS} "
+                "seconds."
+            )
+        if is_headless_environment():
+            cli.emit_warning(
+                "GUI environment not detected. Browser auto-open is skipped."
+            )
+            emit_url_guidance(notebook_url)
+        else:
+            try:
+                open_succeeded = webbrowser.open(notebook_url, new=2)
+            except webbrowser.Error:
+                open_succeeded = False
+            if not open_succeeded:
+                cli.emit_warning("Browser auto-open failed.")
+                emit_url_guidance(notebook_url)
         process.wait()
     except KeyboardInterrupt as error:
         # Forward SIGINT so Notebook performs its normal graceful shutdown.
         process.send_signal(signal.SIGINT)
         process.wait()
         raise error
-
-    if browser_thread is not None:
-        browser_thread.join(timeout=0.1)
 
     if process.returncode == 0:
         return
@@ -666,19 +765,7 @@ def run_initialisation(
                 "Using existing `.venv`; installation stages will be skipped."
             )
 
-        cli.emit_stage(3, TOTAL_STAGES, "Check package-index reachability.")
-        if created_virtual_environment_this_run:
-            cli.with_spinner(
-                "Checking package-index reachability.",
-                check_package_index_reachability,
-            )
-            cli.emit_success("Package index is reachable.")
-        else:
-            cli.emit_skip(
-                "Skipped package-index check because install is skipped."
-            )
-
-        cli.emit_stage(4, TOTAL_STAGES, "Install pinned dependencies.")
+        cli.emit_stage(3, TOTAL_STAGES, "Install pinned dependencies.")
         if created_virtual_environment_this_run:
             cli.with_spinner(
                 "Installing dependencies.",
@@ -695,9 +782,9 @@ def run_initialisation(
             )
 
         cli.emit_stage(
-            5,
+            4,
             TOTAL_STAGES,
-            "Ensure ipyflow kernel and validate runtime compatibility.",
+            "Ensure ipyflow kernel.",
         )
         cli.with_spinner(
             "Installing ipyflow kernel.",
@@ -707,19 +794,6 @@ def run_initialisation(
         )
         cli.emit_success("ipyflow kernel is configured.")
 
-        detected_python_version = current_python_version()
-        if python_version_supported(detected_python_version):
-            cli.emit_success(f"Python {detected_python_version} detected.")
-        else:
-            cli.emit_warning(
-                f"Python {detected_python_version} detected. "
-                f"Minimum supported version is {TARGET_PYTHON_VERSION}."
-            )
-        cli.emit_skip(
-            "Runtime QCobalt compatibility smoke checks are disabled. "
-            "Run `mise test` to validate compatibility."
-        )
-
         trust_target_paths = notebook_trust_targets(runtime_paths)
         try:
             init.ensure_notebook_trust(
@@ -727,13 +801,13 @@ def run_initialisation(
                 notebook_paths=trust_target_paths,
                 timeout_seconds=NOTEBOOK_TRUST_TIMEOUT_SECONDS,
             )
-        except init.NotebookTrustFailed, init.NotebookTrustTimedOut:
+        except (init.NotebookTrustFailed, init.NotebookTrustTimedOut):
             cli.emit_warning(
                 "Notebook trust step failed. "
                 "You may see a one-time Jupyter trust warning."
             )
 
-        cli.emit_stage(6, TOTAL_STAGES, "Launch Notebook 7.")
+        cli.emit_stage(5, TOTAL_STAGES, "Launch Notebook 7.")
         emit_resolved_paths(runtime_paths)
         cli.emit_success("Handing off to Notebook 7.")
         notebook_handoff_started = True

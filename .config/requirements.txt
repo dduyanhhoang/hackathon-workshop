@@ -22,8 +22,10 @@ async-lru==2.1.0
     # via jupyterlab
 attrs==25.4.0
     # via
+    #   cirq-core
     #   jsonschema
     #   referencing
+    #   typedunits
 authlib==1.6.8
     # via dwave-cloud-client
 babel==2.18.0
@@ -48,6 +50,26 @@ cffi==2.0.0
     #   pyzmq
 charset-normalizer==3.4.4
     # via requests
+cirq==1.6.1
+    # via hackathon-workshop
+cirq-aqt==1.6.1
+    # via cirq
+cirq-core==1.6.1
+    # via
+    #   cirq
+    #   cirq-aqt
+    #   cirq-google
+    #   cirq-ionq
+    #   cirq-pasqal
+    #   cirq-web
+cirq-google==1.6.1
+    # via cirq
+cirq-ionq==1.6.1
+    # via cirq
+cirq-pasqal==1.6.1
+    # via cirq
+cirq-web==1.6.1
+    # via cirq
 click==8.3.1
     # via
     #   black
@@ -58,6 +80,7 @@ colorama==0.4.6 ; sys_platform == 'win32'
     # via
     #   click
     #   ipython
+    #   tqdm
 comm==0.2.3
     # via
     #   ipykernel
@@ -65,9 +88,13 @@ comm==0.2.3
 contourpy==1.3.3
     # via matplotlib
 cryptography==46.0.5
-    # via authlib
+    # via
+    #   authlib
+    #   google-auth
 cycler==0.12.1
     # via matplotlib
+cython==3.2.4
+    # via typedunits
 debugpy==1.8.20
     # via ipykernel
 decorator==5.2.1
@@ -88,6 +115,8 @@ dimod==0.12.21
     #   penaltymodel
 diskcache==5.6.3
     # via dwave-cloud-client
+duet==0.2.9
+    # via cirq-core
 dwave-cloud-client==0.14.4
     # via
     #   dwave-hybrid
@@ -139,6 +168,20 @@ fonttools==4.61.1
     # via matplotlib
 fqdn==1.5.1
     # via jsonschema
+google-api-core==2.25.2
+    # via cirq-google
+google-auth==2.52.0
+    # via google-api-core
+googleapis-common-protos==1.75.0
+    # via
+    #   google-api-core
+    #   grpcio-status
+grpcio==1.80.0
+    # via
+    #   google-api-core
+    #   grpcio-status
+grpcio-status==1.71.2
+    # via google-api-core
 h11==0.16.0
     # via httpcore
 homebase==1.0.1
@@ -269,6 +312,7 @@ markupsafe==3.0.3
     #   werkzeug
 matplotlib==3.10.8
     # via
+    #   cirq-core
     #   hackathon-workshop
     #   qiskit
     #   seaborn
@@ -307,6 +351,7 @@ nest-asyncio==1.6.0
     #   nbclassic
 networkx==3.6.1
     # via
+    #   cirq-core
     #   dwave-hybrid
     #   dwave-networkx
     #   dwave-samplers
@@ -325,6 +370,7 @@ notebook-shim==0.2.4
     #   notebook
 numpy==2.4.2
     # via
+    #   cirq-core
     #   contourpy
     #   dimod
     #   dwave-gate
@@ -342,9 +388,11 @@ numpy==2.4.2
     #   penaltymodel
     #   qiskit
     #   qiskit-aer
+    #   qutip
     #   rustworkx
     #   scipy
     #   seaborn
+    #   typedunits
 orjson==3.11.7
     # via
     #   dwave-cloud-client
@@ -360,9 +408,12 @@ packaging==26.0
     #   jupyterlab-server
     #   matplotlib
     #   nbconvert
+    #   qutip
     #   wheel
-pandas==3.0.2
-    # via seaborn
+pandas==2.3.3
+    # via
+    #   cirq-core
+    #   seaborn
 pandocfilters==1.5.1
     # via nbconvert
 parso==0.8.6
@@ -391,6 +442,18 @@ prompt-toolkit==3.0.52
     # via
     #   ipython
     #   jupyter-console
+proto-plus==1.28.0
+    # via
+    #   cirq-google
+    #   google-api-core
+protobuf==5.29.6
+    # via
+    #   cirq-google
+    #   google-api-core
+    #   googleapis-common-protos
+    #   grpcio-status
+    #   proto-plus
+    #   typedunits
 psutil==7.2.2
     # via
     #   ipykernel
@@ -401,6 +464,10 @@ ptyprocess==0.7.0 ; os_name != 'nt' or (sys_platform != 'emscripten' and sys_pla
     #   terminado
 pure-eval==0.2.3
     # via stack-data
+pyasn1==0.6.3
+    # via pyasn1-modules
+pyasn1-modules==0.4.2
+    # via google-auth
 pyccolo==0.0.73
     # via ipyflow-core
 pycparser==3.0 ; implementation_name != 'PyPy'
@@ -423,6 +490,7 @@ pyparsing==3.3.2
     # via
     #   matplotlib
     #   pydot
+    #   typedunits
 pysocks==1.7.1
     # via requests
 python-dateutil==2.9.0.post0
@@ -437,6 +505,8 @@ python-json-logger==4.0.0
     # via jupyter-events
 pytokens==0.4.1
     # via black
+pytz==2026.2
+    # via pandas
 pywinpty==3.0.3 ; os_name == 'nt'
     # via
     #   jupyter-server
@@ -456,6 +526,8 @@ qiskit==2.4.0
     #   qiskit-aer
 qiskit-aer==0.17.2
     # via hackathon-workshop
+qutip==5.2.3
+    # via hackathon-workshop
 referencing==0.37.0
     # via
     #   jsonschema
@@ -463,7 +535,11 @@ referencing==0.37.0
     #   jupyter-events
 requests==2.32.5
     # via
+    #   cirq-aqt
+    #   cirq-ionq
+    #   cirq-pasqal
     #   dwave-cloud-client
+    #   google-api-core
     #   jupyterlab-server
 rfc3339-validator==0.1.4
     # via
@@ -481,13 +557,15 @@ rpds-py==0.30.0
     #   referencing
 rustworkx==0.17.1
     # via qiskit
-scipy==1.17.0
+scipy==1.17.1
     # via
+    #   cirq-core
     #   dwave-system
     #   minorminer
     #   penaltymodel
     #   qiskit
     #   qiskit-aer
+    #   qutip
 seaborn==0.13.2
     # via qiskit
 send2trash==2.1.0
@@ -499,6 +577,8 @@ six==1.17.0
     #   astunparse
     #   python-dateutil
     #   rfc3339-validator
+sortedcontainers==2.4.0
+    # via cirq-core
 soupsieve==2.8.3
     # via beautifulsoup4
 stack-data==0.6.3
@@ -506,7 +586,9 @@ stack-data==0.6.3
 stevedore==5.7.0
     # via qiskit
 sympy==1.14.0
-    # via qiskit
+    # via
+    #   cirq-core
+    #   qiskit
 terminado==0.18.1
     # via
     #   jupyter-server
@@ -521,6 +603,8 @@ tornado==6.5.4
     #   jupyterlab
     #   notebook
     #   terminado
+tqdm==4.67.3
+    # via cirq-core
 traitlets==5.14.3
     # via
     #   ipyflow-core
@@ -538,10 +622,14 @@ traitlets==5.14.3
     #   nbconvert
     #   nbformat
     #   pyccolo
+typedunits==0.0.2
+    # via cirq-google
 typing-extensions==4.15.0
     # via
     #   beautifulsoup4
+    #   cirq-core
     #   dwave-cloud-client
+    #   grpcio
     #   http-sf
     #   pyccolo
     #   pydantic

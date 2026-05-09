@@ -8,6 +8,7 @@ name = "hackathon-workshop"
 version = "0.1.0"
 requires-python = ">=3.14.3"
 dependencies = [
+  "cirq>=1.4.0",
   "dwave-ocean-sdk~=9.3",
   "ipyflow~=0.0.217",
   "ipywidgets~=8.1",
@@ -17,6 +18,7 @@ dependencies = [
   "numpy~=2.4",
   "qiskit-aer~=0.17.2",
   "qiskit[visualization]~=2.3",
+  "qutip>=4.7.3",
 ]
 
 [dependency-groups]
@@ -30,6 +32,8 @@ cache_dir = ".cache/pytest"
 # Use the PEP 8 standard indentation width.
 indent-width = 4
 line-length = 80
+# Keep launch-path source parseable by Python 3.13 for clean version errors.
+target-version = "py313"
 # Keep Ruff cache artefacts under the repository cache directory.
 cache-dir = ".cache/ruff"
 # Enforce exclusions even when explicit paths are passed on the CLI.

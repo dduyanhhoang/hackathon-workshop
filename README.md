@@ -10,15 +10,29 @@ index and choose the track you want to follow.
 Getting Started
 ---------------
 
-Run the launcher from the repository root:
+Run the launcher from the repository root.
+
+On macOS or Linux:
 
 ```bash
-python .
+python3 .
+```
+
+On Windows:
+
+```powershell
+py -3 .
 ```
 
 The launcher creates or reuses the local environment, installs the required
 packages, prepares the notebook kernel, starts Notebook 7, and opens the
 workshop index in your browser.
+
+Removing Everything
+-------------------
+
+All generated files are kept inside this directory. To remove the workshop and
+its local environment safely, delete this directory.
 
 Requirements
 ------------

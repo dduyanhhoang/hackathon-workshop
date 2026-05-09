@@ -3,7 +3,7 @@ Define core initalisation domain models and execution primitives.
 
 This module provides context and result types, domain exceptions, and the
 subprocess-backed operations used by orchestration for environment creation,
-dependency installation, kernel setup, compatibility checks, and cleanup.
+dependency installation, kernel setup, notebook trust, and cleanup.
 """
 
 from __future__ import annotations
@@ -44,32 +44,6 @@ class NotebookTrustFailed(InitalisationError):
 
 class NotebookTrustTimedOut(InitalisationError):
     """Represent a timeout while trusting workshop notebooks."""
-
-
-class CompatibilityCheckFailed(InitalisationError):
-    """Represent a command failure during runtime compatibility checks."""
-
-
-class CompatibilityCheckTimedOut(InitalisationError):
-    """Represent a timeout during runtime compatibility checks."""
-
-
-COMPATIBILITY_CHECK_SCRIPT = """
-import dimod
-import dwave.samplers
-import dwave.system
-import dwave_networkx
-import ipyflow
-import matplotlib
-import networkx
-import numpy
-
-bqm = dimod.BinaryQuadraticModel({"x": -1.0}, {}, 0.0, dimod.BINARY)
-sampler = dwave.samplers.SimulatedAnnealingSampler()
-sample_set = sampler.sample(bqm, num_reads=1)
-if len(sample_set) == 0:
-	raise RuntimeError("Simulated annealing smoke solve returned no samples.")
-"""
 
 
 @dataclass(frozen=True)
@@ -282,37 +256,6 @@ def ensure_ipyflow_kernel(context: Context, timeout_seconds: int):
         raise IpyflowKernelInstallationFailed from error
     except subprocess.TimeoutExpired as error:
         raise IpyflowKernelInstallationTimedOut from error
-
-
-def ensure_compatibility(context: Context, timeout_seconds: int):
-    """
-    Run an ipyflow import check for runtime compatibility.
-
-    Args:
-        context: Resolved runtime context for initalisation.
-        timeout_seconds: Compatibility check timeout in seconds.
-
-    Raises:
-        CompatibilityCheckFailed: Compatibility check command failed.
-        CompatibilityCheckTimedOut: Compatibility check timed out.
-    """
-    command_arguments = [
-        str(context.venv_python),
-        "-c",
-        COMPATIBILITY_CHECK_SCRIPT,
-    ]
-
-    try:
-        subprocess.run(
-            command_arguments,
-            cwd=context.root,
-            check=True,
-            timeout=timeout_seconds,
-        )
-    except subprocess.CalledProcessError as error:
-        raise CompatibilityCheckFailed from error
-    except subprocess.TimeoutExpired as error:
-        raise CompatibilityCheckTimedOut from error
 
 
 def ensure_notebook_trust(

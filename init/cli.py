@@ -55,7 +55,7 @@ class Spinner:
     Render a lightweight spinner in interactive terminals.
 
     Attributes:
-        spinner_frames: Ordered Unicode spinner frame characters.
+        spinner_frames: Ordered ASCII spinner frame characters.
         message: Text rendered next to the spinner frame.
         enabled: Whether stderr is interactive and can render frames.
         frames: Ordered spinner frame characters for this terminal.
@@ -63,12 +63,12 @@ class Spinner:
         thread: Renderer thread handle when spinner is active.
     """
 
-    spinner_frames = ("◜", "◠", "◝", "◞", "◡", "◟")
-    """Ordered Unicode spinner frames for loading states."""
+    spinner_frames = ("-", "\\", "|", "/")
+    """Ordered ASCII spinner frames for loading states."""
 
     def __init__(self, message: str):
         """
-        Initialise spinner state for Unicode spinner rendering.
+        Initialise spinner state for ASCII spinner rendering.
 
         Args:
             message: Text shown beside the spinner while an action runs.

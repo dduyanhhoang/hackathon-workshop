@@ -16,9 +16,6 @@ configuration.ServerApp.password = ""
 configuration.ServerApp.file_to_run = str(
     repository_root / "notebooks" / "QWorld Hackathon Workshop.ipynb"
 )
-configuration.ServerApp.ip = "127.0.0.1"
-configuration.ServerApp.port = 8888
-configuration.ServerApp.port_retries = 0
 configuration.LabServerApp.user_settings_dir = str(
     repository_root / ".cache" / "jupyter" / "lab" / "user-settings"
 )
