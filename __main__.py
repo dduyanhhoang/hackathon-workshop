@@ -2,7 +2,7 @@
 Orchestrate workshop initalisation from the repository entrypoint command.
 
 This module coordinates path resolution, preflight checks, virtual environment
-setup, dependency fetch, `ipyflow` kernel preparation, and Notebook 7 handoff
+setup, dependency fetch, Python kernel preparation, and Notebook 7 handoff
 for the `python .` workflow.
 """
 
@@ -31,8 +31,8 @@ TARGET_PYTHON_VERSION = "3.14.3"
 INSTALL_TIMEOUT_SECONDS = 600
 """Dependency installation timeout in seconds."""
 
-IPYFLOW_KERNEL_TIMEOUT_SECONDS = 120
-"""ipyflow kernel installation timeout in seconds."""
+PYTHON_KERNEL_TIMEOUT_SECONDS = 120
+"""Python kernel installation timeout in seconds."""
 
 NOTEBOOK_TRUST_TIMEOUT_SECONDS = 60
 """Notebook trust timeout in seconds."""
@@ -146,10 +146,10 @@ def message_for_init_error(error: init.InitalisationError) -> str:
                 "Dependency installation timed out and the virtual environment was "
                 "deleted."
             )
-        case init.IpyflowKernelInstallationFailed():
-            return "Failed to install the ipyflow kernel specification."
-        case init.IpyflowKernelInstallationTimedOut():
-            return "Installing the ipyflow kernel specification timed out."
+        case init.PythonKernelInstallationFailed():
+            return "Failed to install the Python kernel specification."
+        case init.PythonKernelInstallationTimedOut():
+            return "Installing the Python kernel specification timed out."
         case _:
             return f"Unexpected initalisation failure: {type(error).__name__}"
 
@@ -784,15 +784,15 @@ def run_initialisation(
         cli.emit_stage(
             4,
             TOTAL_STAGES,
-            "Ensure ipyflow kernel.",
+            "Ensure Python kernel.",
         )
         cli.with_spinner(
-            "Installing ipyflow kernel.",
-            lambda: init.ensure_ipyflow_kernel(
-                context, timeout_seconds=IPYFLOW_KERNEL_TIMEOUT_SECONDS
+            "Installing Python kernel.",
+            lambda: init.ensure_python_kernel(
+                context, timeout_seconds=PYTHON_KERNEL_TIMEOUT_SECONDS
             ),
         )
-        cli.emit_success("ipyflow kernel is configured.")
+        cli.emit_success("Python kernel is configured.")
 
         trust_target_paths = notebook_trust_targets(runtime_paths)
         try:

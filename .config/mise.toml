@@ -58,21 +58,9 @@ description = "Run Python tests."
 run = "mise x uv -- uv run python -m pytest"
 
 [tasks."format:notebook"]
-description = "Format notebooks, strip ipyflow metadata, and clear stored outputs and execution counts."
+description = "Format notebooks and clear stored outputs and execution counts."
 run = """
 find notebooks -path notebooks/qbronze -prune -o -type f -name '*.ipynb' ! -path '*/.ipynb_checkpoints/*' \
-  -exec mise x uv -- uv run python -c "
-import json, sys
-for path in sys.argv[1:]:
-    with open(path) as f:
-        nb = json.load(f)
-    if 'ipyflow' in nb.get('metadata', {}):
-        del nb['metadata']['ipyflow']
-        with open(path, 'w') as f:
-            json.dump(nb, f, indent=1, ensure_ascii=False)
-            f.write('\\\\n')
-" {} + \
-&& find notebooks -path notebooks/qbronze -prune -o -type f -name '*.ipynb' ! -path '*/.ipynb_checkpoints/*' \
   -exec mise x uv -- uv run ruff format {} + \
 && find notebooks -path notebooks/qbronze -prune -o -type f -name '*.ipynb' ! -path '*/.ipynb_checkpoints/*' \
   -exec mise x uv -- uv run nbstripout {} +

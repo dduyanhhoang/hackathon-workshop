@@ -30,12 +30,12 @@ class DependencyInstallationTimedOut(InitalisationError):
     """Represent a timeout during dependency installation."""
 
 
-class IpyflowKernelInstallationFailed(InitalisationError):
-    """Represent a command failure during ipyflow kernel installation."""
+class PythonKernelInstallationFailed(InitalisationError):
+    """Represent a command failure during Python kernel installation."""
 
 
-class IpyflowKernelInstallationTimedOut(InitalisationError):
-    """Represent a timeout during ipyflow kernel installation."""
+class PythonKernelInstallationTimedOut(InitalisationError):
+    """Represent a timeout during Python kernel installation."""
 
 
 class NotebookTrustFailed(InitalisationError):
@@ -224,23 +224,28 @@ def cleanup(
         shutil.rmtree(context.venv_directory)
 
 
-def ensure_ipyflow_kernel(context: Context, timeout_seconds: int):
+def ensure_python_kernel(context: Context, timeout_seconds: int):
     """
-    Install or refresh the ipyflow kernelspec in the environment.
+    Install or refresh the stock Python kernelspec in the environment.
 
     Args:
         context: Resolved runtime context for initalisation.
         timeout_seconds: Kernel installation timeout in seconds.
 
     Raises:
-        IpyflowKernelInstallationFailed: Kernel installation command failed.
-        IpyflowKernelInstallationTimedOut: Kernel installation timed out.
+        PythonKernelInstallationFailed: Kernel installation command failed.
+        PythonKernelInstallationTimedOut: Kernel installation timed out.
     """
     command_arguments = [
         str(context.venv_python),
         "-m",
-        "ipyflow.kernel.install",
+        "ipykernel",
+        "install",
         "--sys-prefix",
+        "--name",
+        "python3",
+        "--display-name",
+        "Python 3 (ipykernel)",
     ]
 
     try:
@@ -253,9 +258,9 @@ def ensure_ipyflow_kernel(context: Context, timeout_seconds: int):
             stderr=subprocess.DEVNULL,
         )
     except subprocess.CalledProcessError as error:
-        raise IpyflowKernelInstallationFailed from error
+        raise PythonKernelInstallationFailed from error
     except subprocess.TimeoutExpired as error:
-        raise IpyflowKernelInstallationTimedOut from error
+        raise PythonKernelInstallationTimedOut from error
 
 
 def ensure_notebook_trust(

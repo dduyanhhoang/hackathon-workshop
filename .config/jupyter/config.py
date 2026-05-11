@@ -23,4 +23,3 @@ configuration.LabServerApp.workspaces_dir = str(
     repository_root / ".cache" / "jupyter" / "lab" / "workspaces"
 )
 configuration.FileCheckpoints.checkpoint_dir = ".cache/jupyter/checkpoints"
-configuration.MappingKernelManager.default_kernel_name = "ipyflow"

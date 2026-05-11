@@ -295,8 +295,8 @@ def test_keep_virtual_environment_when_cleanup_is_not_required_by_installation(
     assert context.venv_directory.exists()
 
 
-def test_install_ipyflow_kernel_with_sys_prefix(tmp_path, monkeypatch):
-    """Install the ipyflow kernelspec through the virtual-environment Python."""
+def test_install_python_kernel_with_sys_prefix(tmp_path, monkeypatch):
+    """Install the Python kernelspec through the virtual-environment Python."""
     context = create_context(tmp_path)
     prepare_required_project_files(context)
     context.venv_directory.mkdir(parents=True, exist_ok=True)
@@ -315,14 +315,19 @@ def test_install_ipyflow_kernel_with_sys_prefix(tmp_path, monkeypatch):
 
     monkeypatch.setattr(init.subprocess, "run", successful_run)
 
-    init.ensure_ipyflow_kernel(context, timeout_seconds=45)
+    init.ensure_python_kernel(context, timeout_seconds=45)
 
     assert len(run_calls) == 1
     assert run_calls[0][0] == [
         str(context.venv_python),
         "-m",
-        "ipyflow.kernel.install",
+        "ipykernel",
+        "install",
         "--sys-prefix",
+        "--name",
+        "python3",
+        "--display-name",
+        "Python 3 (ipykernel)",
     ]
     assert run_calls[0][1] == context.root
     assert run_calls[0][2] is True
@@ -331,10 +336,10 @@ def test_install_ipyflow_kernel_with_sys_prefix(tmp_path, monkeypatch):
     assert run_calls[0][5] is subprocess.DEVNULL
 
 
-def test_fail_when_ipyflow_kernel_install_timeout_is_exceeded(
+def test_fail_when_python_kernel_install_timeout_is_exceeded(
     tmp_path, monkeypatch
 ):
-    """Raise domain error when ipyflow kernel installation times out."""
+    """Raise domain error when Python kernel installation times out."""
     context = create_context(tmp_path)
     prepare_required_project_files(context)
     context.venv_directory.mkdir(parents=True, exist_ok=True)
@@ -343,13 +348,13 @@ def test_fail_when_ipyflow_kernel_install_timeout_is_exceeded(
 
     def timeout_run(*args, **kwargs):
         raise subprocess.TimeoutExpired(
-            cmd=["python", "-m", "ipyflow.kernel.install"], timeout=45
+            cmd=["python", "-m", "ipykernel", "install"], timeout=45
         )
 
     monkeypatch.setattr(init.subprocess, "run", timeout_run)
 
-    with pytest.raises(init.IpyflowKernelInstallationTimedOut):
-        init.ensure_ipyflow_kernel(context, timeout_seconds=45)
+    with pytest.raises(init.PythonKernelInstallationTimedOut):
+        init.ensure_python_kernel(context, timeout_seconds=45)
 
 
 def test_trust_notebooks_with_expected_jupyter_command(tmp_path, monkeypatch):
