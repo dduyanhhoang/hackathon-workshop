@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Hashable, Mapping, Sequence
+from collections.abc import Collection, Hashable, Mapping, Sequence
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -40,13 +40,13 @@ def draw_graph(graph: Graph):
     show()
 
 
-def draw_cut(graph: Graph, cut: Mapping[Node, bool]):
+def draw_cut(graph: Graph, cut: Mapping[Node, bool] | Collection[Node]):
     """
     Visualise a max-cut result on an undirected graph.
 
     Args:
         graph: Undirected problem graph.
-        cut: Per-node binary set assignment.
+        cut: Per-node binary set assignment, or one side of the cut.
     """
     from matplotlib.pyplot import show, subplots
     from networkx import (
@@ -56,16 +56,23 @@ def draw_cut(graph: Graph, cut: Mapping[Node, bool]):
         kamada_kawai_layout,
     )
 
-    for node in graph.nodes:
-        if node not in cut:
-            raise ValueError(f"Graph has node not in cut: {node!r}")
+    if isinstance(cut, Mapping):
+        for node in graph.nodes:
+            if node not in cut:
+                raise ValueError(f"Graph has node not in cut: {node!r}")
 
-    for node in cut:
-        if node not in graph.nodes:
-            raise ValueError(f"Cut has node not in graph: {node!r}")
+        for node in cut:
+            if node not in graph.nodes:
+                raise ValueError(f"Cut has node not in graph: {node!r}")
+
+        selected_nodes = {node for node, value in cut.items() if value}
+    else:
+        selected_nodes = set(cut)
+        for node in selected_nodes:
+            if node not in graph.nodes:
+                raise ValueError(f"Cut has node not in graph: {node!r}")
 
     (figure, axes) = subplots()
-    selected_nodes = {node for node, value in cut.items() if value}
 
     set0 = [node for node in graph.nodes if node in selected_nodes]
     set1 = [node for node in graph.nodes if node not in selected_nodes]

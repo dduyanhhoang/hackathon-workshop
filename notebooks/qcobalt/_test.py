@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import numpy as np
 import pytest
-from lib import minimiser
+from lib import draw_cut, minimiser
+from matplotlib.pyplot import close
+from networkx import Graph
 
 # --- Validation ---
 
@@ -31,6 +33,28 @@ def test_reject_three_dimensional_input():
     """Raise ValueError when Q has too many dimensions."""
     with pytest.raises(ValueError, match="2-dimensional"):
         minimiser(np.zeros((2, 2, 2)))
+
+
+def test_draw_cut_accepts_mapping(monkeypatch):
+    """Accept a per-node mapping for max-cut visualisation."""
+    monkeypatch.setattr("matplotlib.pyplot.show", lambda: None)
+    graph = Graph([("A", "B"), ("B", "C")])
+
+    try:
+        draw_cut(graph, {"A": True, "B": False, "C": True})
+    finally:
+        close("all")
+
+
+def test_draw_cut_accepts_node_collection(monkeypatch):
+    """Accept one side of the cut as a node collection."""
+    monkeypatch.setattr("matplotlib.pyplot.show", lambda: None)
+    graph = Graph([("A", "B"), ("B", "C")])
+
+    try:
+        draw_cut(graph, {"A", "C"})
+    finally:
+        close("all")
 
 
 # --- Correctness ---
